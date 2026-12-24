@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global World Clock - All Countries</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.2);
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--text-sub);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Search Bar */
+    .search-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.8rem 1rem 0.8rem 2.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-sub);
+      font-size: 1.1rem;
+    }
+
+    /* Grid Layout */
+    .clock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 1400px;
+    }
+
+    .clock-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .clock-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 25px -5px var(--accent-glow);
+    }
+
+    .country-info {
+      text-align: center;
+      margin-bottom: 1rem;
+      z-index: 1;
+      width: 100%;
+    }
+
+    .country-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .city-name {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Mini Analog Clock */
+    .analog-clock {
+      width: 100px;
+      height: 100px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      position: relative;
+      margin-bottom: 1rem;
+      background: rgba(15, 23, 42, 0.5);
+      transition: border-color 0.3s;
+    }
+
+    .clock-card:hover .analog-clock {
+      border-color: var(--accent);
+    }
+
+    .center-dot {
+      width: 5px;
+      height: 5px;
+      background: var(--accent);
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+    }
+
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 4px;
+    }
+
+    .hand.hour {
+      width: 3.5px;
+      height: 25px;
+      background: var(--text-main);
+      margin-left: -1.75px;
+    }
+
+    .hand.minute {
+      width: 2.5px;
+      height: 35px;
+      background: var(--text-sub);
+      margin-left: -1.25px;
+    }
+
+    .hand.second {
+      width: 1px;
+      height: 40px;
+      background: var(--accent);
+      margin-left: -0.5px;
+    }
+
+    .digital-time {
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      z-index: 1;
+    }
+
+    .date-display {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-top: 0.2rem;
+      z-index: 1;
+    }
+
+    /* Coordinate Overlay on Hover */
+    .coords-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      padding: 1rem;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .clock-card:hover .coords-overlay {
+      opacity: 1;
+    }
+
+    .coords-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      font-weight: 600;
+    }
+
+    .coord-val {
+      font-family: monospace;
+      font-size: 0.9rem;
+      margin: 0.2rem 0;
+      color: var(--text-main);
+    }
+
+    .no-results {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-sub);
+      font-size: 1.1rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>World Clock & Coordinates</h1>
+    <p class="subtitle">Complete database of sovereign states. Hover over any card for coordinates.</p>
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Search by country or capital city..." autocomplete="off">
+    </div>
+  </header>
+
+  <div class="clock-grid" id="clockGrid">
+    <div class="no-results" id="noResults">No countries found matching your search.</div>
+  </div>
+
+  <script>
+    // Master comprehensive layout array of world nations with Capital, Timezone, and Capital Coordinates
+    const worldLocations = [
+      { country: "Afghanistan", city: "Kabul", timeZone: "Asia/Kabul", lat: 34.5289, lon: 69.1725 },
+      { country: "Albania", city: "Tirana", timeZone: "Europe/Tirane", lat: 41.3275, lon: 19.8189 },
+      { country: "Algeria", city: "Algiers", timeZone: "Africa/Algiers", lat: 36.7525, lon: 3.0420 },
+      { country: "Andorra", city: "Andorra la Vella", timeZone: "Europe/Andorra", lat: 42.5078, lon: 1.5211 },
+      { country: "Angola", city: "Luanda", timeZone: "Africa/Luanda", lat: -8.8368, lon: 13.2343 },
+      { country: "Antigua and Barbuda", city: "Saint John's", timeZone: "America/Antigua", lat: 17.1172, lon: -61.8457 },
+      { country: "Argentina", city: "Buenos Aires", timeZone: "America/Argentina/Buenos_Aires", lat: -34.6051, lon: -58.4004 },
+      { country: "Armenia", city: "Yerevan", timeZone: "Asia/Yerevan", lat: 40.1820, lon: 44.5146 },
+      { country: "Australia", city: "Canberra", timeZone: "Australia/Sydney", lat: -35.2835, lon: 149.1281 },
+      { country: "Austria", city: "Vienna", timeZone: "Europe/Vienna", lat: 48.2064, lon: 16.3707 },
+      { country: "Azerbaijan", city: "Baku", timeZone: "Asia/Baku", lat: 40.3777, lon: 49.8920 },
+      { country: "Bahamas", city: "Nassau", timeZone: "America/Nassau", lat: 25.0582, lon: -77.3431 },
+      { country: "Bahrain", city: "Manama", timeZone: "Asia/Bahrain", lat: 26.2154, lon: 50.5832 },
+      { country: "Bangladesh", city: "Dhaka", timeZone: "Asia/Dhaka", lat: 23.7104, lon: 90.4074 },
+      { country: "Barbados", city: "Bridgetown", timeZone: "America/Barbados", lat: 13.1000, lon: -59.6167 },
+      { country: "Belarus", city: "Minsk", timeZone: "Europe/Minsk", lat: 53.9000, lon: 27.5667 },
+      { country: "Belgium", city: "Brussels", timeZone: "Europe/Brussels", lat: 50.8467, lon: 4.3499 },
+      { country: "Belize", city: "Belmopan", timeZone: "America/Belize", lat: 17.2500, lon: -88.7667 },
+      { country: "Benin", city: "Porto-Novo", timeZone: "Africa/Porto-Novo", lat: 6.4969, lon: 2.6288 },
+      { country: "Bhutan", city: "Thimphu", timeZone: "Asia/Thimphu", lat: 27.4661, lon: 89.6419 },
+      { country: "Bolivia", city: "La Paz", timeZone: "America/La_Paz", lat: -16.5000, lon: -68.1500 },
+      { country: "Bosnia and Herzegovina", city: "Sarajevo", timeZone: "Europe/Sarajevo", lat: 43.8486, lon: 18.3564 },
+      { country: "Botswana", city: "Gaborone", timeZone: "Africa/Gaborone", lat: -24.6545, lon: 25.9086 },
+      { country: "Brazil", city: "Brasília", timeZone: "America/Sao_Paulo", lat: -15.7797, lon: -47.9297 },
+      { country: "Brunei", city: "Bandar Seri Begawan", timeZone: "Asia/Brunei", lat: 4.9403, lon: 114.9481 },
+      { country: "Bulgaria", city: "Sofia", timeZone: "Europe/Sofia", lat: 42.6975, lon: 23.3242 },
+      { country: "Burkina Faso", city: "Ouagadougou", timeZone: "Africa/Ouagadougou", lat: 12.3642, lon: -1.5383 },
+      { country: "Burundi", city: "Gitega", timeZone: "Africa/Bujumbura", lat: -3.4272, lon: 29.9246 },
+      { country: "Cambodia", city: "Phnom Penh", timeZone: "Asia/Phnom_Penh", lat: 11.5625, lon: 104.9160 },
+      { country: "Cameroon", city: "Yaoundé", timeZone: "Africa/Douala", lat: 3.8667, lon: 11.5167 },
+      { country: "Canada", city: "Ottawa", timeZone: "America/Toronto", lat: 45.4166, lon: -75.6980 },
+      { country: "Cape Verde", city: "Praia", timeZone: "Atlantic/Cape_Verde", lat: 14.9215, lon: -23.5087 },
+      { country: "Central African Republic", city: "Bangui", timeZone: "Africa/Bangui", lat: 4.3612, lon: 18.5550 },
+      { country: "Chad", city: "N'Djamena", timeZone: "Africa/Ndjamena", lat: 12.1067, lon: 15.0444 },
+      { country: "Chile", city: "Santiago", timeZone: "America/Santiago", lat: -33.4569, lon: -70.6483 },
+      { country: "China", city: "Beijing", timeZone: "Asia/Shanghai", lat: 39.9075, lon: 116.3972 },
+      { country: "Colombia", city: "Bogotá", timeZone: "America/Bogota", lat: 4.6097, lon: -74.0818 },
+      { country: "Comoros", city: "Moroni", timeZone: "Indian/Comoro", lat: -11.7022, lon: 43.2551 },
+      { country: "Congo (Republic)", city: "Brazzaville", timeZone: "Africa/Brazzaville", lat: -4.2658, lon: 15.2832 },
+      { country: "Congo (DRC)", city: "Kinshasa", timeZone: "Africa/Kinshasa", lat: -4.3276, lon: 15.3136 },
+      { country: "Costa Rica", city: "San José", timeZone: "America/Costa_Rica", lat: 9.9278, lon: -84.0807 },
+      { country: "Croatia", city: "Zagreb", timeZone: "Europe/Zagreb", lat: 45.8144, lon: 15.9780 },
+      { country: "Cuba", city: "Havana", timeZone: "America/Havana", lat: 23.1195, lon: -82.3785 },
+      { country: "Cyprus", city: "Nicosia", timeZone: "Asia/Nicosia", lat: 35.1595, lon: 33.3669 },
+      { country: "Czech Republic", city: "Prague", timeZone: "Europe/Prague", lat: 50.0880, lon: 14.4208 },
+      { country: "Denmark", city: "Copenhagen", timeZone: "Europe/Copenhagen", lat: 55.6759, lon: 12.5655 },
+      { country: "Djibouti", city: "Djibouti", timeZone: "Africa/Djibouti", lat: 11.5877, lon: 43.1447 },
+      { country: "Dominica", city: "Roseau", timeZone: "America/Dominica", lat: 15.3017, lon: -61.3881 },
+      { country: "Dominican Republic", city: "Santo Domingo", timeZone: "America/Santo_Domingo", lat: 18.4896, lon: -69.9018 },
+      { country: "Ecuador", city: "Quito", timeZone: "America/Guayaquil", lat: -0.2299, lon: -78.5250 },
+      { country: "Egypt", city: "Cairo", timeZone: "Africa/Cairo", lat: 30.0392, lon: 31.2394 },
+      { country: "El Salvador", city: "San Salvador", timeZone: "America/El_Salvador", lat: 13.6894, lon: -89.1872 },
+      { country: "Equatorial Guinea", city: "Malabo", timeZone: "Africa/Malabo", lat: 3.7500, lon: 8.7833 },
+      { country: "Eritrea", city: "Asmara", timeZone: "Africa/Asmara", lat: 15.3328, lon: 38.9183 },
+      { country: "Estonia", city: "Tallinn", timeZone: "Europe/Tallinn", lat: 59.4370, lon: 24.7536 },
+      { country: "Eswatini", city: "Mbabane", timeZone: "Africa/Mbabane", lat: -26.3167, lon: 31.1333 },
+      { country: "Ethiopia", city: "Addis Ababa", timeZone: "Africa/Addis_Ababa", lat: 9.0300, lon: 38.7400 },
+      { country: "Fiji", city: "Suva", timeZone: "Pacific/Fiji", lat: -18.1416, lon: 178.4415 },
+      { country: "Finland", city: "Helsinki", timeZone: "Europe/Helsinki", lat: 60.1699, lon: 24.9384 },
+      { country: "France", city: "Paris", timeZone: "Europe/Paris", lat: 48.8566, lon: 2.3522 },
+      { country: "Gabon", city: "Libreville", timeZone: "Africa/Libreville", lat: 0.3901, lon: 9.4544 },
+      { country: "Gambia", city: "Banjul", timeZone: "Africa/Banjul", lat: 13.4549, lon: -16.5790 },
+      { country: "Georgia", city: "Tbilisi", timeZone: "Asia/Tbilisi", lat: 41.7151, lon: 44.8271 },
+      { country: "Germany", city: "Berlin", timeZone: "Europe/Berlin", lat: 52.5200, lon: 13.4050 },
+      { country: "Ghana", city: "Accra", timeZone: "Africa/Accra", lat: 5.6037, lon: -0.1870 },
+      { country: "Greece", city: "Athens", timeZone: "Europe/Athens", lat: 37.9838, lon: 23.7275 },
+      { country: "Grenada", city: "St. George's", timeZone: "America/Grenada", lat: 12.0561, lon: -61.7485 },
+      { country: "Guatemala", city: "Guatemala City", timeZone: "America/Guatemala", lat: 14.6349, lon: -90.5069 },
+      { country: "Guinea", city: "Conakry", timeZone: "Africa/Conakry", lat: 9.5092, lon: -13.7122 },
+      { country: "Guinea-Bissau", city: "Bissau", timeZone: "Africa/Bissau", lat: 11.8631, lon: -15.5984 },
+      { country: "Guyana", city: "Georgetown", timeZone: "America/Guyana", lat: 6.8013, lon: -58.1553 },
+      { country: "Haiti", city: "Port-au-Prince", timeZone: "America/Port-au-Prince", lat: 18.5944, lon: -72.3074 },
+      { country: "Honduras", city: "Tegucigalpa", timeZone: "America/Tegucigalpa", lat: 14.0723, lon: -87.1921 },
+      { country: "Hungary", city: "Budapest", timeZone: "Europe/Budapest", lat: 47.4979, lon: 19.0402 },
+      { country: "Iceland", city: "Reykjavik", timeZone: "Atlantic/Reykjavik", lat: 64.1466, lon: -21.9426 },
+      { country: "India", city: "New Delhi", timeZone: "Asia/Kolkata", lat: 28.6139, lon: 77.2090 },
+      { country: "Indonesia", city: "Jakarta", timeZone: "Asia/Jakarta", lat: -6.2088, lon: 106.8456 },
+      { country: "Iran", city: "Tehran", timeZone: "Asia/Tehran", lat: 35.6892, lon: 51.3890 },
+      { country: "Iraq", city: "Baghdad", timeZone: "Asia/Baghdad", lat: 33.3152, lon: 44.3661 },
+      { country: "Ireland", city: "Dublin", timeZone: "Europe/Dublin", lat: 53.3498, lon: -6.2603 },
+      { country: "Israel", city: "Jerusalem", timeZone: "Asia/Jerusalem", lat: 31.7683, lon: 35.2137 },
+      { country: "Italy", city: "Rome", timeZone: "Europe/Rome", lat: 41.9028, lon: 12.4964 },
+      { country: "Jamaica", city: "Kingston", timeZone: "America/Jamaica", lat: 17.9712, lon: -76.7928 },
+      { country: "Japan", city: "Tokyo", timeZone: "Asia/Tokyo", lat: 35.6762, lon: 139.6503 },
+      { country: "Jordan", city: "Amman", timeZone: "Asia/Amman", lat: 31.9454, lon: 35.9284 },
+      { country: "Kazakhstan", city: "Astana", timeZone: "Asia/Almaty", lat: 51.1694, lon: 71.4491 },
+      { country: "Kenya", city: "Nairobi", timeZone: "Africa/Nairobi", lat: -1.2921, lon: 36.8219 },
+      { country: "Kiribati", city: "Tarawa", timeZone: "Pacific/Tarawa", lat: 1.3256, lon: 172.9848 },
+      { country: "Kuwait", city: "Kuwait City", timeZone: "Asia/Kuwait", lat: 29.3759, lon: 47.9774 },
+      { country: "Kyrgyzstan", city: "Bishkek", timeZone: "Asia/Bishkek", lat: 42.8746, lon: 74.5698 },
+      { country: "Laos", city: "Vientiane", timeZone: "Asia/Vientiane", lat: 17.9757, lon: 102.6331 },
+      { country: "Latvia", city: "Riga", timeZone: "Europe/Riga", lat: 56.9496, lon: 24.1052 },
+      { country: "Lebanon", city: "Beirut", timeZone: "Asia/Beirut", lat: 33.8938, lon: 35.5018 },
+      { country: "Lesotho", city: "Maseru", timeZone: "Africa/Maseru", lat: -29.3151, lon: 27.4854 },
+      { country: "Liberia", city: "Monrovia", timeZone: "Africa/Monrovia", lat: 6.3156, lon: -10.8074 },
+      { country: "Libya", city: "Tripoli", timeZone: "Africa/Tripoli", lat: 32.8872, lon: 13.1913 },
+      { country: "Liechtenstein", city: "Vaduz", timeZone: "Europe/Vaduz", lat: 47.1410, lon: 9.5209 },
+      { country: "Lithuania", city: "Vilnius", timeZone: "Europe/Vilnius", lat: 54.6872, lon: 25.2797 },
+      { country: "Luxembourg", city: "Luxembourg", timeZone: "Europe/Luxembourg", lat: 49.6116, lon: 6.1319 },
+      { country: "Madagascar", city: "Antananarivo", timeZone: "Indian/Antananarivo", lat: -18.8792, lon: 47.5079 },
+      { country: "Malawi", city: "Lilongwe", timeZone: "Africa/Blantyre", lat: -13.9626, lon: 33.7741 },
+      { country: "Malaysia", city: "Kuala Lumpur", timeZone: "Asia/Kuala_Lumpur", lat: 3.1390, lon: 101.6869 },
+      { country: "Maldives", city: "Malé", timeZone: "Indian/Maldives", lat: 4.1755, lon: 73.5093 },
+      { country: "Mali", city: "Bamako", timeZone: "Africa/Bamako", lat: 12.6392, lon: -8.0029 },
+      { country: "Malta", city: "Valletta", timeZone: "Europe/Malta", lat: 35.8989, lon: 14.5146 },
+      { country: "Marshall Islands", city: "Majuro", timeZone: "Pacific/Majuro", lat: 7.1167, lon: 171.2000 },
+      { country: "Mauritania", city: "Nouakchott", timeZone: "Africa/Nouakchott", lat: 18.0735, lon: -15.9582 },
+      { country: "Mauritius", city: "Port Louis", timeZone: "Indian/Mauritius", lat: -20.1609, lon: 57.5012 },
+      { country: "Mexico", city: "Mexico City", timeZone: "America/Mexico_City", lat: 19.4326, lon: -99.1332 },
+      { country: "Micronesia", city: "Palikir", timeZone: "Pacific/Pohnpei", lat: 6.9248, lon: 158.1611 },
+      { country: "Moldova", city: "Chisinau", timeZone: "Europe/Chisinau", lat: 47.0105, lon: 28.8638 },
+      { country: "Monaco", city: "Monaco", timeZone: "Europe/Monaco", lat: 43.7384, lon: 7.4246 },
+      { country: "Mongolia", city: "Ulaanbaatar", timeZone: "Asia/Ulaanbaatar", lat: 47.8864, lon: 106.9057 },
+      { country: "Montenegro", city: "Podgorica", timeZone: "Europe/Podgorica", lat: 42.4426, lon: 19.2686 },
+      { country: "Morocco", city: "Rabat", timeZone: "Africa/Casablanca", lat: 34.0209, lon: -6.8416 },
+      { country: "Mozambique", city: "Maputo", timeZone: "Africa/Maputo", lat: -25.9692, lon: 32.5732 },
+      { country: "Myanmar", city: "Naypyidaw", timeZone: "Asia/Yangon", lat: 19.7633, lon: 96.0785 },
+      { country: "Namibia", city: "Windhoek", timeZone: "Africa/Windhoek", lat: -22.5609, lon: 17.0658 },
+      { country: "Nauru", city: "Yaren", timeZone: "Pacific/Nauru", lat: -0.5477, lon: 166.9209 },
+      { country: "Nepal", city: "Kathmandu", timeZone: "Asia/Kathmandu", lat: 27.7172, lon: 85.3240 },
+      { country: "Netherlands", city: "Amsterdam", timeZone: "Europe/Amsterdam", lat: 52.3676, lon: 4.9041 },
+      { country: "New Zealand", city: "Wellington", timeZone: "Pacific/Auckland", lat: -41.2866, lon: 174.7756 },
+      { country: "Nicaragua", city: "Managua", timeZone: "America/Managua", lat: 12.1149, lon: -86.2362 },
+      { country: "Niger", city: "Niamey", timeZone: "Africa/Niamey", lat: 13.5116, lon: 2.1254 },
+      { country: "Nigeria", city: "Abuja", timeZone: "Africa/Lagos", lat: 9.0765, lon: 7.3986 },
+      { country: "North Korea", city: "Pyongyang", timeZone: "Asia/Pyongyang", lat: 39.0392, lon: 125.7625 },
+      { country: "North Macedonia", city: "Skopje", timeZone: "Europe/Skopje", lat: 41.9981, lon: 21.4254 },
+      { country: "Norway", city: "Oslo", timeZone: "Europe/Oslo", lat: 59.9139, lon: 10.7522 },
+      { country: "Oman", city: "Muscat", timeZone: "Asia/Muscat", lat: 23.5859, lon: 58.4059 },
+      { country: "Pakistan", city: "Islamabad", timeZone: "Asia/Karachi", lat: 33.6844, lon: 73.0479 },
+      { country: "Palau", city: "Ngerulmud", timeZone: "Pacific/Palau", lat: 7.5004, lon: 134.6242 },
+      { country: "Panama", city: "Panama City", timeZone: "America/Panama", lat: 8.9824, lon: -79.5199 },
+      { country: "Papua New Guinea", city: "Port Moresby", timeZone: "Pacific/Port_Moresby", lat: -9.4438, lon: 147.1803 },
+      { country: "Paraguay", city: "Asunción", timeZone: "America/Asuncion", lat: -25.2637, lon: -57.5759 },
+      { country: "Peru", city: "Lima", timeZone: "America/Lima", lat: -12.0464, lon: -77.0428 },
+      { country: "Philippines", city: "Manila", timeZone: "Asia/Manila", lat: 14.5995, lon: 120.9842 },
+      { country: "Poland", city: "Warsaw", timeZone: "Europe/Warsaw", lat: 52.2297, lon: 21.0122 },
+      { country: "Portugal", city: "Lisbon", timeZone: "Europe/Lisbon", lat: 38.7223, lon: -9.1393 },
+      { country: "Qatar", city: "Doha", timeZone: "Asia/Qatar", lat: 25.2854, lon: 51.5310 },
+      { country: "Romania", city: "Bucharest", timeZone: "Europe/Bucharest", lat: 44.4268, lon: 26.1025 },
+      { country: "Russia", city: "Moscow", timeZone: "Europe/Moscow", lat: 55.7558, lon: 37.6173 },
+      { country: "Rwanda", city: "Kigali", timeZone: "Africa/Kigali", lat: -1.9441, lon: 30.0619 },
+      { country: "Saint Kitts and Nevis", city: "Basseterre", timeZone: "America/St_Kitts", lat: 17.3026, lon: -62.7177 },
+      { country: "Saint Lucia", city: "Castries", timeZone: "America/St_Lucia", lat: 14.0101, lon: -60.9889 },
+      { country: "Saint Vincent and the Grenadines", city: "Kingstown", timeZone: "America/St_Vincent", lat: 13.1581, lon: -61.2248 },
+      { country: "Samoa", city: "Apia", timeZone: "Pacific/Apia", lat: -13.8333, lon: -171.7667 },
+      { country: "San Marino", city: "San Marino", timeZone: "Europe/San_Marino", lat: 43.9424, lon: 12.4578 },
+      { country: "Sao Tome and Principe", city: "São Tomé", timeZone: "Africa/Sao_Tome", lat: 0.3302, lon: 6.7333 },
+      { country: "Saudi Arabia", city: "Riyadh", timeZone: "Asia/Riyadh", lat: 24.7136, lon: 46.6753 },
+      { country: "Senegal", city: "Dakar", timeZone: "Africa/Dakar", lat: 14.6928, lon: -17.4467 },
+      { country: "Serbia", city: "Belgrade", timeZone: "Europe/Belgrade", lat: 44.7866, lon: 20.4489 },
+      { country: "Seychelles", city: "Victoria", timeZone: "Indian/Mahe", lat: -4.6191, lon: 55.4513 },
+      { country: "Sierra Leone", city: "Freetown", timeZone: "Africa/Freetown", lat: 8.4657, lon: -13.2317 },
+      { country: "Singapore", city: "Singapore", timeZone: "Asia/Singapore", lat: 1.3521, lon: 103.8198 },
+      { country: "Slovakia", city: "Bratislava", timeZone: "Europe/Bratislava", lat: 48.1486, lon: 17.1077 },
+      { country: "Slovenia", city: "Ljubljana", timeZone: "Europe/Ljubljana", lat: 46.0569, lon: 14.5058 },
+      { country: "Solomon Islands", city: "Honiara", timeZone: "Pacific/Guadalcanal", lat: -9.4456, lon: 159.9729 },
+      { country: "Somalia", city: "Mogadishu", timeZone: "Africa/Mogadishu", lat: 2.0469, lon: 45.3182 },
+      { country: "South Africa", city: "Pretoria", timeZone: "Africa/Johannesburg", lat: -25.7479, lon: 28.2293 },
+      { country: "South Korea", city: "Seoul", timeZone: "Asia/Seoul", lat: 37.5665, lon: 126.9780 },
+      { country: "South Sudan", city: "Juba", timeZone: "Africa/Juba", lat: 4.8594, lon: 31.5713 },
+      { country: "Spain", city: "Madrid", timeZone: "Europe/Madrid", lat: 40.4168, lon: -3.7038 },
+      { country: "Sri Lanka", city: "Colombo", timeZone: "Asia/Colombo", lat: 6.9271, lon: 79.8612 },
+      { country: "Sudan", city: "Khartoum", timeZone: "Africa/Khartoum", lat: 15.5007, lon: 32.5599 },
+      { country: "Suriname", city: "Paramaribo", timeZone: "America/Paramaribo", lat: 5.8520, lon: -55.2038 },
+      { country: "Sweden", city: "Stockholm", timeZone: "Europe/Stockholm", lat: 59.3293, lon: 18.0686 },
+      { country: "Switzerland", city: "Bern", timeZone: "Europe/Zurich", lat: 46.9480, lon: 7.4474 },
+      { country: "Syria", city: "Damascus", timeZone: "Asia/Damascus", lat: 33.5138, lon: 36.2765 },
+      { country: "Taiwan", city: "Taipei", timeZone: "Asia/Taipei", lat: 25.0330, lon: 121.5654 },
+      { country: "Tajikistan", city: "Dushanbe", timeZone: "Asia/Dushanbe", lat: 38.5598, lon: 68.7870 },
+      { country: "Tanzania", city: "Dodoma", timeZone: "Africa/Dar_es_Salaam", lat: -6.1630, lon: 35.7516 },
+      { country: "Thailand", city: "Bangkok", timeZone: "Asia/Bangkok", lat: 13.7563, lon: 100.5018 },
+      { country: "Timor-Leste", city: "Dili", timeZone: "Asia/Dili", lat: -8.5569, lon: 125.5603 },
+      { country: "Togo", city: "Lomé", timeZone: "Africa/Lome", lat: 6.1375, lon: 1.2123 },
+      { country: "Tonga", city: "Nuku'alofa", timeZone: "Pacific/Tongatapu", lat: -21.1394, lon: -175.2048 },
+      { country: "Trinidad and Tobago", city: "Port of Spain", timeZone: "America/Port_of_Spain", lat: 10.6534, lon: -61.5033 },
+      { country: "Tunisia", city: "Tunis", timeZone: "Africa/Tunis", lat: 36.8065, lon: 10.1815 },
+      { country: "Turkey", city: "Ankara", timeZone: "Europe/Istanbul", lat: 39.9334, lon: 32.8597 },
+      { country: "Turkmenistan", city: "Ashgabat", timeZone: "Asia/Ashgabat", lat: 37.9601, lon: 58.3261 },
+      { country: "Tuvalu", city: "Funafuti", timeZone: "Pacific/Funafuti", lat: -8.5211, lon: 179.1962 },
+      { country: "Uganda", city: "Kampala", timeZone: "Africa/Kampala", lat: 0.3476, lon: 32.5825 },
+      { country: "Ukraine", city: "Kyiv", timeZone: "Europe/Kiev", lat: 50.4501, lon: 30.5234 },
+      { country: "United Arab Emirates", city: "Abu Dhabi", timeZone: "Asia/Dubai", lat: 24.4539, lon: 54.3773 },
+      { country: "United Kingdom", city: "London", timeZone: "Europe/London", lat: 51.5074, lon: -0.1278 },
+      { country: "United States", city: "Washington, D.C.", timeZone: "America/New_York", lat: 38.9072, lon: -77.0369 },
+      { country: "Uruguay", city: "Montevideo", timeZone: "America/Montevideo", lat: -34.9011, lon: -56.1645 },
+      { country: "Uzbekistan", city: "Tashkent", timeZone: "Asia/Tashkent", lat: 41.2995, lon: 69.2401 },
+      { country: "Vanuatu", city: "Port Vila", timeZone: "Pacific/Efate", lat: -17.7334, lon: 168.3273 },
+      { country: "Vatican City", city: "Vatican City", timeZone: "Europe/Vatican", lat: 41.9029, lon: 12.4534 },
+      { country: "Venezuela", city: "Caracas", timeZone: "America/Caracas", lat: 10.4806, lon: -66.9036 },
+      { country: "Vietnam", city: "Hanoi", timeZone: "Asia/Ho_Chi_Minh", lat: 21.0285, lon: 105.8542 },
+      { country: "Yemen", city: "Sana'a", timeZone: "Asia/Aden", lat: 15.3694, lon: 44.1910 },
+      { country: "Zambia", city: "Lusaka", timeZone: "Africa/Lusaka", lat: -15.3875, lon: 28.3228 },
+      { country: "Zimbabwe", city: "Harare", timeZone: "Africa/Harare", lat: -17.8252, lon: 31.0335 }
+    ];
+
+    function formatCoord(val, isLat) {
+      const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'W');
+      return `${Math.abs(val).toFixed(2)}° ${dir}`;
+    }
+
+    function renderClocks(filter = "") {
+      const grid = document.getElementById('clockGrid');
+      const noResults = document.getElementById('noResults');
+      
+      // Clear current cards except the no-results message element
+      Array.from(grid.children).forEach(child => {
+        if (child.id !== 'noResults') child.remove();
+      });
+
+      const filtered = worldLocations.filter(loc => 
+        loc.country.toLowerCase().includes(filter.toLowerCase()) || 
+        loc.city.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        noResults.style.display = 'block';
+        return;
+      } else {
+        noResults.style.display = 'none';
+      }
+
+      filtered.forEach((loc, index) => {
+        // Find matching original global index for element IDs
+        const globalIndex = worldLocations.indexOf(loc);
+        
+        const card = document.createElement('div');
+        card.className = 'clock-card';
+        card.innerHTML = `
+          <div class="country-info">
+            <div class="country-name" title="${loc.country}">${loc.country}</div>
+            <div class="city-name">${loc.city}</div>
+          </div>
+          <div class="analog-clock">
+            <div class="center-dot"></div>
+            <div class="hand hour" id="hour-${globalIndex}"></div>
+            <div class="hand minute" id="min-${globalIndex}"></div>
+            <div class="hand second" id="sec-${globalIndex}"></div>
+          </div>
+          <div class="digital-time" id="digital-${globalIndex}">--:--:--</div>
+          <div class="date-display" id="date-${globalIndex}">---</div>
+          
+          <div class="coords-overlay">
+            <div class="coords-title">Capital Coordinates</div>
+            <div class="coord-val"><strong>Lat:</strong> ${formatCoord(loc.lat, true)}</div>
+            <div class="coord-val"><strong>Lon:</strong> ${formatCoord(loc.lon, false)}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      
+      updateClocks();
+    }
+
+    function updateClocks() {
+      const now = new Date();
+
+      worldLocations.forEach((loc, index) => {
+        const digitalEl = document.getElementById(`digital-${index}`);
+        const dateEl = document.getElementById(`date-${index}`);
+        
+        if (!digitalEl) return; // If filtered out via search, skip update computation
+
+        try {
+          const timeOptions = {
+            timeZone: loc.timeZone,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          };
+          
+          const dateOptions = {
+            timeZone: loc.timeZone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric'
+          };
+
+          const formatter = new Intl.DateTimeFormat([], timeOptions);
+          const parts = formatter.formatToParts(now);
+          
+          let h = 0, m = 0, s = 0;
+          parts.forEach(p => {
+            if (p.type === 'hour') h = parseInt(p.value, 10);
+            if (p.type === 'minute') m = parseInt(p.value, 10);
+            if (p.type === 'second') s = parseInt(p.value, 10);
+          });
+
+          digitalEl.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          dateEl.textContent = new Intl.DateTimeFormat('en-US', dateOptions).format(now);
+
+          const secDeg = (s / 60) * 360;
+          const minDeg = ((m + s / 60) / 60) * 360;
+          const hourDeg = (((h % 12) + m / 60) / 12) * 360;
+
+          document.getElementById(`sec-${index}`).style.transform = `rotate(${secDeg}deg)`;
+          document.getElementById(`min-${index}`).style.transform = `rotate(${minDeg}deg)`;
+          document.getElementById(`hour-${index}`).style.transform = `rotate(${hourDeg}deg)`;
+        } catch (e) {
+          // Fallback if timezone string triggers execution anomalies on unique client systems
+        }
+      });
+    }
+
+    // Search filter event hook
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      renderClocks(e.target.value);
+    });
+
+    // Initialize application layout
+    renderClocks();
+    setInterval(updateClocks, 1000);
+  </script>
+</body>
+</html>
